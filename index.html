@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>División de Polinomios – Ruffini & Horner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f1117;
+    --paper: #faf8f3;
+    --cream: #f0ece0;
+    --gold: #c8a84b;
+    --gold-light: #e8d49a;
+    --rust: #c0472a;
+    --teal: #1a6b72;
+    --teal-light: #d4eef0;
+    --rule: #d8d0bc;
+    --shadow: rgba(15,17,23,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 3rem 2rem 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 60px,
+      rgba(200,168,75,0.06) 60px,
+      rgba(200,168,75,0.06) 61px
+    );
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--gold), var(--rust), var(--teal));
+  }
+
+  .header-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.8rem;
+    border-radius: 2px;
+    margin-bottom: 1rem;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.8rem;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--gold);
+  }
+
+  .header-sub {
+    font-size: 0.95rem;
+    color: rgba(250,248,243,0.65);
+    font-weight: 300;
+  }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  /* ── INTRO BOX ── */
+  .intro-card {
+    background: var(--cream);
+    border-left: 4px solid var(--gold);
+    border-radius: 0 8px 8px 0;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 3rem;
+    font-size: 0.97rem;
+  }
+  .intro-card strong { color: var(--rust); }
+
+  /* ── SECTION HEADERS ── */
+  .method-title {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    margin-top: 3.5rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 2px solid var(--rule);
+  }
+
+  .method-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--gold);
+    opacity: 0.5;
+  }
+
+  .method-name {
+    flex: 1;
+  }
+
+  .method-name h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .method-name p {
+    font-size: 0.82rem;
+    color: #666;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-top: 0.2rem;
+  }
+
+  .tag-ruffini { color: var(--rust); }
+  .tag-horner  { color: var(--teal); }
+
+  /* ── CONCEPT BOX ── */
+  .concept {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  .concept h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    margin-bottom: 0.6rem;
+    color: var(--teal);
+  }
+  .concept p { font-size: 0.93rem; }
+  .concept .rule {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--teal-light);
+    border-radius: 4px;
+    padding: 0.6rem 1rem;
+    margin-top: 0.8rem;
+    font-size: 0.9rem;
+    color: var(--teal);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* ── EXERCISE ── */
+  .exercise {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    margin-bottom: 2.2rem;
+    overflow: hidden;
+    box-shadow: 0 3px 14px var(--shadow);
+  }
+
+  .ex-header {
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .ex-header-ruffini { background: #fdf0ed; border-bottom: 2px solid #f0c4ba; }
+  .ex-header-horner  { background: #e8f5f6; border-bottom: 2px solid #a8d8dc; }
+
+  .ex-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 900;
+    width: 2.2rem; height: 2.2rem;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: white;
+    font-size: 0.85rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+  .num-ruffini { background: var(--rust); }
+  .num-horner  { background: var(--teal); }
+
+  .ex-problem {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .ex-problem span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.92rem;
+    background: rgba(0,0,0,0.06);
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+  }
+
+  .ex-body { padding: 1.4rem 1.5rem; }
+
+  /* ── STEPS ── */
+  .steps { list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+    align-items: flex-start;
+  }
+  .steps li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 1.7rem; height: 1.7rem;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 0.1rem;
+  }
+  .steps-ruffini li::before { background: #fde8e3; color: var(--rust); border: 1.5px solid #f0b8aa; }
+  .steps-horner  li::before { background: var(--teal-light); color: var(--teal); border: 1.5px solid #8ecdd2; }
+
+  .steps li p { font-size: 0.93rem; line-height: 1.6; }
+  .steps li strong { font-weight: 600; }
+
+  /* ── TABLE (Ruffini) ── */
+  .ruffini-table-wrap {
+    overflow-x: auto;
+    margin: 1rem 0;
+  }
+
+  .ruffini-table {
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    width: 100%;
+    min-width: 360px;
+  }
+
+  .ruffini-table th {
+    background: var(--rust);
+    color: white;
+    padding: 0.5rem 1rem;
+    text-align: center;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+  }
+
+  .ruffini-table td {
+    padding: 0.6rem 1rem;
+    text-align: center;
+    border: 1px solid #f0d0c8;
+  }
+
+  .ruffini-table .row-orig { background: #fdf6f4; font-weight: 700; }
+  .ruffini-table .row-mult { background: #fff; color: #999; font-style: italic; }
+  .ruffini-table .row-res  { background: #fde8e3; font-weight: 700; border-top: 2.5px double var(--rust); }
+  .ruffini-table .cell-root { background: var(--rust); color: white; font-weight: 700; }
+  .ruffini-table .cell-rem  { background: #f7d0c4; color: var(--rust); font-weight: 900; }
+
+  /* ── Horner TABLE ── */
+  .horner-table {
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    width: 100%;
+    min-width: 360px;
+  }
+
+  .horner-table th {
+    background: var(--teal);
+    color: white;
+    padding: 0.5rem 1rem;
+    text-align: center;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+  }
+
+  .horner-table td {
+    padding: 0.6rem 1rem;
+    text-align: center;
+    border: 1px solid #bce0e3;
+  }
+
+  .horner-table .row-coef { background: #f0fbfc; font-weight: 700; }
+  .horner-table .row-prod { background: #fff; color: #999; font-style: italic; }
+  .horner-table .row-sum  { background: var(--teal-light); font-weight: 700; border-top: 2.5px double var(--teal); }
+  .horner-table .cell-val { background: var(--teal); color: white; font-weight: 700; }
+  .horner-table .cell-rem { background: #a0d8dc; color: #0a4548; font-weight: 900; }
+
+  /* ── RESULT BOX ── */
+  .result-box {
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
+    margin-top: 1.2rem;
+    font-size: 0.92rem;
+  }
+  .result-ruffini { background: #fde8e3; border-left: 4px solid var(--rust); }
+  .result-horner  { background: var(--teal-light); border-left: 4px solid var(--teal); }
+
+  .result-box .result-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+    color: #888;
+  }
+
+  .result-box .result-eq {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* ── ARROWS ── */
+  .arrow-note {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: #888;
+    font-style: italic;
+    margin: 0.3rem 0;
+    padding-left: 0.2rem;
+  }
+  .arrow-note::before { content: '↳'; font-style: normal; }
+
+  /* ── COMPARISON TABLE ── */
+  .compare {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 4rem;
+    box-shadow: 0 3px 14px var(--shadow);
+  }
+  .compare-header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 1rem 1.5rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .compare table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  .compare th {
+    padding: 0.7rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .compare th:nth-child(2) { background: #fdf0ed; color: var(--rust); }
+  .compare th:nth-child(3) { background: #e8f5f6; color: var(--teal); }
+  .compare td {
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .compare td:nth-child(1) { font-weight: 600; color: #444; background: var(--cream); width: 30%; }
+  .compare td:nth-child(2) { background: #fdf6f4; }
+  .compare td:nth-child(3) { background: #f0fbfc; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2.5rem 1rem 3rem;
+    font-size: 0.8rem;
+    color: #aaa;
+    border-top: 1px solid var(--rule);
+    margin-top: 3rem;
+  }
+  footer strong { color: var(--gold); }
+
+  /* ── FORMULA INLINE ── */
+  .f {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(0,0,0,0.06);
+    padding: 0.05rem 0.35rem;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+
+  .highlight-rust { color: var(--rust); font-weight: 700; }
+  .highlight-teal { color: var(--teal); font-weight: 700; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .exercise, .concept, .compare {
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .exercise:nth-child(1) { animation-delay: 0.05s; }
+  .exercise:nth-child(2) { animation-delay: 0.12s; }
+  .exercise:nth-child(3) { animation-delay: 0.18s; }
+
+  @media (max-width: 600px) {
+    .method-num { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="badge">Álgebra · 3° de Secundaria</div>
+    <h1>División de Polinomios:<br><em>Ruffini</em> y <em>Horner</em></h1>
+    <p class="header-sub">Guía paso a paso con ejercicios resueltos · Métodos abreviados de división</p>
+  </div>
+</header>
+
+<main>
+
+  <div class="intro-card">
+    Cuando dividimos un polinomio <strong>P(x)</strong> entre un binomio de la forma <strong>(x − r)</strong>, podemos usar métodos abreviados en lugar de la larga división tradicional. Los métodos de <strong>Ruffini</strong> y <strong>Horner</strong> nos permiten hacer esto de forma rápida y organizada, solo trabajando con los <strong>coeficientes</strong> del polinomio.
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       MÉTODO 1 — RUFFINI
+  ══════════════════════════════════════════ -->
+
+  <div class="method-title">
+    <div class="method-num">I</div>
+    <div class="method-name">
+      <h2>Método de Ruffini</h2>
+      <p class="tag-ruffini">Regla de Ruffini · División sintética</p>
+    </div>
+  </div>
+
+  <div class="concept">
+    <h3>¿En qué consiste?</h3>
+    <p>El método de Ruffini permite dividir un polinomio <span class="f">P(x)</span> entre un binomio de la forma <span class="f">(x − r)</span>. Solo se trabaja con los coeficientes del dividendo y la raíz del divisor (<span class="f">r</span>). Se construye una tabla con tres filas:</p>
+    <ul style="margin-top:0.8rem; margin-left:1.2rem; font-size:0.9rem; line-height:2;">
+      <li><strong>Fila 1:</strong> Los coeficientes del dividendo (de mayor a menor grado).</li>
+      <li><strong>Fila 2:</strong> Los productos que se van calculando.</li>
+      <li><strong>Fila 3:</strong> Los coeficientes del cociente y el residuo.</li>
+    </ul>
+    <div class="rule">P(x) ÷ (x − r) → Cociente Q(x) + Residuo R</div>
+  </div>
+
+  <!-- EJERCICIO 1 — RUFFINI -->
+  <div class="exercise">
+    <div class="ex-header ex-header-ruffini">
+      <div class="ex-num num-ruffini">E1</div>
+      <div class="ex-problem">Dividir <span>P(x) = 2x³ − 3x² + x − 5</span> entre <span>(x − 2)</span></div>
+    </div>
+    <div class="ex-body">
+
+      <ul class="steps steps-ruffini">
+        <li>
+          <p><strong>Identificar los coeficientes del dividendo y la raíz del divisor.</strong><br>
+          P(x) = <span class="f">2x³ − 3x² + x − 5</span> → coeficientes: <span class="f">2, −3, 1, −5</span><br>
+          Divisor: <span class="f">(x − 2)</span> → raíz: <span class="highlight-rust">r = 2</span></p>
+        </li>
+        <li>
+          <p><strong>Construir la tabla de Ruffini.</strong><br>
+          Colocar los coeficientes en la fila superior y la raíz a la izquierda. Bajar el primer coeficiente directamente.</p>
+        </li>
+      </ul>
+
+      <div class="ruffini-table-wrap">
+        <table class="ruffini-table">
+          <thead>
+            <tr>
+              <th>raíz</th>
+              <th>x³</th><th>x²</th><th>x¹</th><th>x⁰</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-orig">
+              <td class="cell-root">2</td>
+              <td>2</td><td>−3</td><td>1</td><td>−5</td>
+            </tr>
+            <tr class="row-mult">
+              <td></td>
+              <td>↓</td><td>2×2 = 4</td><td>1×2 = 2</td><td>3×2 = 6</td>
+            </tr>
+            <tr class="row-res">
+              <td></td>
+              <td>2</td><td>1</td><td>3</td><td class="cell-rem">1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="steps steps-ruffini" style="margin-top:1rem;">
+        <li>
+          <p><strong>Completar la tabla paso a paso.</strong><br>
+          · Bajar el <span class="f">2</span> directamente.<br>
+          · <span class="f">2 × 2 = 4</span> → sumar con <span class="f">−3</span>: resultado <span class="f">1</span>.<br>
+          · <span class="f">1 × 2 = 2</span> → sumar con <span class="f">1</span>: resultado <span class="f">3</span>.<br>
+          · <span class="f">3 × 2 = 6</span> → sumar con <span class="f">−5</span>: resultado <span class="f highlight-rust">1</span> (residuo).</p>
+        </li>
+        <li>
+          <p><strong>Leer el resultado.</strong><br>
+          Los valores <span class="f">2, 1, 3</span> son los coeficientes del cociente (un grado menos que el dividendo) y <span class="f">1</span> es el residuo.</p>
+        </li>
+      </ul>
+
+      <div class="result-box result-ruffini">
+        <div class="result-label">Resultado</div>
+        <div class="result-eq">2x³ − 3x² + x − 5 = (x − 2)(2x² + x + 3) + 1</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EJERCICIO 2 — RUFFINI -->
+  <div class="exercise">
+    <div class="ex-header ex-header-ruffini">
+      <div class="ex-num num-ruffini">E2</div>
+      <div class="ex-problem">Dividir <span>P(x) = x⁴ − 5x² + 4</span> entre <span>(x + 1)</span></div>
+    </div>
+    <div class="ex-body">
+
+      <ul class="steps steps-ruffini">
+        <li>
+          <p><strong>Identificar coeficientes y raíz.</strong><br>
+          P(x) = <span class="f">x⁴ + 0x³ − 5x² + 0x + 4</span> → coeficientes: <span class="f">1, 0, −5, 0, 4</span><br>
+          ⚠️ <strong>¡Atención!</strong> El término <span class="f">x³</span> y el término <span class="f">x</span> faltan, su coeficiente es <span class="f">0</span>.<br>
+          Divisor: <span class="f">(x + 1) = (x − (−1))</span> → raíz: <span class="highlight-rust">r = −1</span></p>
+        </li>
+        <li>
+          <p><strong>Aplicar Ruffini con r = −1.</strong></p>
+        </li>
+      </ul>
+
+      <div class="ruffini-table-wrap">
+        <table class="ruffini-table">
+          <thead>
+            <tr>
+              <th>raíz</th>
+              <th>x⁴</th><th>x³</th><th>x²</th><th>x¹</th><th>x⁰</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-orig">
+              <td class="cell-root">−1</td>
+              <td>1</td><td>0</td><td>−5</td><td>0</td><td>4</td>
+            </tr>
+            <tr class="row-mult">
+              <td></td>
+              <td>↓</td><td>1×(−1) = −1</td><td>−1×(−1) = 1</td><td>−4×(−1) = 4</td><td>−4×(−1) = 4</td>
+            </tr>
+            <tr class="row-res">
+              <td></td>
+              <td>1</td><td>−1</td><td>−4</td><td>4</td><td class="cell-rem">0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="steps steps-ruffini" style="margin-top:1rem;">
+        <li>
+          <p><strong>Paso a paso de la fila de productos.</strong><br>
+          · Bajar el <span class="f">1</span>.<br>
+          · <span class="f">1 × (−1) = −1</span> → sumar con <span class="f">0</span>: resultado <span class="f">−1</span>.<br>
+          · <span class="f">−1 × (−1) = 1</span> → sumar con <span class="f">−5</span>: resultado <span class="f">−4</span>.<br>
+          · <span class="f">−4 × (−1) = 4</span> → sumar con <span class="f">0</span>: resultado <span class="f">4</span>.<br>
+          · <span class="f">4 × (−1) = −4</span> → sumar con <span class="f">4</span>: resultado <span class="highlight-rust">0</span> → ¡residuo cero, divisible exactamente!</p>
+        </li>
+        <li>
+          <p><strong>Leer el cociente.</strong> Los valores <span class="f">1, −1, −4, 4</span> son los coeficientes del cociente de grado 3.</p>
+        </li>
+      </ul>
+
+      <div class="result-box result-ruffini">
+        <div class="result-label">Resultado (división exacta)</div>
+        <div class="result-eq">x⁴ − 5x² + 4 = (x + 1)(x³ − x² − 4x + 4) + 0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       MÉTODO 2 — HORNER
+  ══════════════════════════════════════════ -->
+
+  <div class="method-title">
+    <div class="method-num">II</div>
+    <div class="method-name">
+      <h2>Método de Horner</h2>
+      <p class="tag-horner">Esquema de Horner · Evaluación anidada</p>
+    </div>
+  </div>
+
+  <div class="concept">
+    <h3>¿En qué consiste?</h3>
+    <p>El método de Horner (también llamado <em>evaluación anidada</em>) reorganiza un polinomio en una forma que permite calcular su valor y dividirlo de manera muy eficiente. Un polinomio:</p>
+    <div class="rule">aₙxⁿ + aₙ₋₁xⁿ⁻¹ + ··· + a₁x + a₀</div>
+    <p style="margin-top:0.8rem; font-size:0.92rem;">se reescribe como: <span class="f">(...((aₙ · x + aₙ₋₁) · x + aₙ₋₂) · x + ··· + a₀)</span>. La operación en la tabla es similar a Ruffini: multiplicar y sumar, pero el enfoque conceptual es diferente — se evalúa el polinomio en un valor.</p>
+    <div class="rule">El último valor de la fila de sumas = P(r) = Residuo</div>
+  </div>
+
+  <!-- EJERCICIO 1 — HORNER -->
+  <div class="exercise">
+    <div class="ex-header ex-header-horner">
+      <div class="ex-num num-horner">E1</div>
+      <div class="ex-problem">Dividir <span>P(x) = 3x³ + 2x² − 4x + 1</span> entre <span>(x − 3)</span></div>
+    </div>
+    <div class="ex-body">
+
+      <ul class="steps steps-horner">
+        <li>
+          <p><strong>Extraer los coeficientes del polinomio.</strong><br>
+          <span class="f">3x³ + 2x² − 4x + 1</span> → coeficientes: <span class="f">3, 2, −4, 1</span><br>
+          Valor de evaluación: <span class="highlight-teal">x = 3</span></p>
+        </li>
+        <li>
+          <p><strong>Construir la tabla de Horner.</strong><br>
+          Se parte de 0 en la fila de sumas. En cada columna: multiplicar el resultado anterior por <span class="f">3</span> y sumar el coeficiente de esa columna.</p>
+        </li>
+      </ul>
+
+      <div class="ruffini-table-wrap">
+        <table class="horner-table">
+          <thead>
+            <tr>
+              <th>x =</th>
+              <th>3x³</th><th>2x²</th><th>−4x</th><th>+1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-coef">
+              <td class="cell-val">3</td>
+              <td>3</td><td>2</td><td>−4</td><td>1</td>
+            </tr>
+            <tr class="row-prod">
+              <td></td>
+              <td>—</td><td>3×3 = 9</td><td>11×3 = 33</td><td>29×3 = 87</td>
+            </tr>
+            <tr class="row-sum">
+              <td></td>
+              <td>3</td><td>11</td><td>29</td><td class="cell-rem">88</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="steps steps-horner" style="margin-top:1rem;">
+        <li>
+          <p><strong>Operación columna a columna.</strong><br>
+          · Columna 1: bajar <span class="f">3</span> directamente.<br>
+          · Columna 2: <span class="f">3 × 3 = 9</span>, sumar <span class="f">2 + 9 = 11</span>.<br>
+          · Columna 3: <span class="f">11 × 3 = 33</span>, sumar <span class="f">−4 + 33 = 29</span>.<br>
+          · Columna 4: <span class="f">29 × 3 = 87</span>, sumar <span class="f">1 + 87 = 88</span> → <span class="highlight-teal">Residuo</span>.</p>
+        </li>
+        <li>
+          <p><strong>Leer cociente y residuo.</strong><br>
+          Cociente: <span class="f">3, 11, 29</span> (coeficientes de grado 2, 1, 0) → <span class="f">3x² + 11x + 29</span><br>
+          Residuo: <span class="highlight-teal">88</span></p>
+        </li>
+      </ul>
+
+      <div class="result-box result-horner">
+        <div class="result-label">Resultado</div>
+        <div class="result-eq">3x³ + 2x² − 4x + 1 = (x − 3)(3x² + 11x + 29) + 88</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EJERCICIO 2 — HORNER -->
+  <div class="exercise">
+    <div class="ex-header ex-header-horner">
+      <div class="ex-num num-horner">E2</div>
+      <div class="ex-problem">Dividir <span>P(x) = 2x⁴ − x³ + 3x − 6</span> entre <span>(x − 1)</span></div>
+    </div>
+    <div class="ex-body">
+
+      <ul class="steps steps-horner">
+        <li>
+          <p><strong>Identificar coeficientes (¡cuidado con el término faltante!).</strong><br>
+          <span class="f">2x⁴ − x³ + 0x² + 3x − 6</span> → coeficientes: <span class="f">2, −1, 0, 3, −6</span><br>
+          El término <span class="f">x²</span> no aparece, se coloca <span class="f">0</span>.<br>
+          Valor de evaluación: <span class="highlight-teal">x = 1</span></p>
+        </li>
+        <li>
+          <p><strong>Aplicar el esquema de Horner con x = 1.</strong><br>
+          Multiplico cada resultado por <span class="f">1</span> (lo que simplifica los cálculos).</p>
+        </li>
+      </ul>
+
+      <div class="ruffini-table-wrap">
+        <table class="horner-table">
+          <thead>
+            <tr>
+              <th>x =</th>
+              <th>2x⁴</th><th>−x³</th><th>0x²</th><th>3x</th><th>−6</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-coef">
+              <td class="cell-val">1</td>
+              <td>2</td><td>−1</td><td>0</td><td>3</td><td>−6</td>
+            </tr>
+            <tr class="row-prod">
+              <td></td>
+              <td>—</td><td>2×1 = 2</td><td>1×1 = 1</td><td>1×1 = 1</td><td>4×1 = 4</td>
+            </tr>
+            <tr class="row-sum">
+              <td></td>
+              <td>2</td><td>1</td><td>1</td><td>4</td><td class="cell-rem">−2</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="steps steps-horner" style="margin-top:1rem;">
+        <li>
+          <p><strong>Operación columna a columna.</strong><br>
+          · Columna 1: bajar <span class="f">2</span>.<br>
+          · Columna 2: <span class="f">2 × 1 = 2</span>, sumar <span class="f">−1 + 2 = 1</span>.<br>
+          · Columna 3: <span class="f">1 × 1 = 1</span>, sumar <span class="f">0 + 1 = 1</span>.<br>
+          · Columna 4: <span class="f">1 × 1 = 1</span>, sumar <span class="f">3 + 1 = 4</span>.<br>
+          · Columna 5: <span class="f">4 × 1 = 4</span>, sumar <span class="f">−6 + 4 = −2</span> → <span class="highlight-teal">Residuo</span>.</p>
+        </li>
+        <li>
+          <p><strong>Verificación rápida (Teorema del Residuo):</strong><br>
+          <span class="f">P(1) = 2(1) − 1(1) + 0 + 3(1) − 6 = 2 − 1 + 3 − 6 = −2</span> ✓<br>
+          El residuo debe ser igual a <span class="f">P(r)</span>. ¡Coincide!</p>
+        </li>
+      </ul>
+
+      <div class="result-box result-horner">
+        <div class="result-label">Resultado</div>
+        <div class="result-eq">2x⁴ − x³ + 3x − 6 = (x − 1)(2x³ + x² + x + 4) + (−2)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       TABLA COMPARATIVA
+  ══════════════════════════════════════════ -->
+
+  <div class="compare">
+    <div class="compare-header">📊 Comparación entre ambos métodos</div>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>🔴 Ruffini</th>
+          <th>🟢 Horner</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Origen</td>
+          <td>Paolo Ruffini (Italia, s. XIX)</td>
+          <td>William Horner (Inglaterra, s. XIX)</td>
+        </tr>
+        <tr>
+          <td>Operaciones</td>
+          <td>Multiplicar y sumar coeficientes</td>
+          <td>Multiplicar acumulado y sumar coeficiente</td>
+        </tr>
+        <tr>
+          <td>Procedimiento</td>
+          <td>Idéntico en la práctica</td>
+          <td>Idéntico en la práctica</td>
+        </tr>
+        <tr>
+          <td>Ventaja conceptual</td>
+          <td>Muy visual, fácil de memorizar</td>
+          <td>Conecta con evaluación de funciones</td>
+        </tr>
+        <tr>
+          <td>Cuándo usarlo</td>
+          <td>División por (x − r)</td>
+          <td>División por (x − r) y evaluación</td>
+        </tr>
+        <tr>
+          <td>Residuo</td>
+          <td>Último número de la fila resultado</td>
+          <td>Último número de la fila de sumas = P(r)</td>
+        </tr>
+        <tr>
+          <td>Grado del cociente</td>
+          <td colspan="2" style="text-align:center; background: var(--cream);">Siempre un grado menor que el dividendo</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<footer>
+  Guía elaborada para <strong>3° de Secundaria</strong> · Álgebra y Polinomios<br>
+  Ruffini &amp; Horner — Métodos abreviados de división polinómica
+</footer>
+
+</body>
+</html>
